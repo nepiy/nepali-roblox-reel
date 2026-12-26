@@ -41,7 +41,7 @@ bash ~/.claude/skills/nepali-roblox-reel/setup/setup.sh
 ```
 
 - Mac: needs Apple silicon (M1 or newer), 5 GB free and ideally 16 GB of memory. Blender 5 does not run on Intel Macs.
-- Windows: `powershell -ExecutionPolicy Bypass -File setup.ps1` in the same folder. It has not been tried on a real Windows computer yet, so fix what fails.
+- Windows: `powershell -ExecutionPolicy Bypass -File setup.ps1` in the same folder. Setup, painting, voices, sound, captions and the final video were tested on real Windows. Blender's 3D pictures were not, so make one small picture first and fix what fails.
 - Voices: the user adds the ElevenLabs connector in the Claude app's connector settings and signs in themselves. It needs their own ElevenLabs account and spends its credits. No script can do this part. Everything except recorded voices works without it.
 
 ### Skills used alongside this one

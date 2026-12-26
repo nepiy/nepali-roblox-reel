@@ -4,7 +4,7 @@ import os,numpy as np,uharfbuzz as hb,freetype as ft
 from PIL import Image
 FONT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"fonts","Poppins-ExtraBold.ttf")
 def mask(text,size,font=FONT):
-    f=hb.Font(hb.Face(hb.Blob.from_file_path(font))); up=f.face.upem; b=hb.Buffer(); b.add_str(text); b.guess_segment_properties(); hb.shape(f,b); face=ft.Face(font); face.set_pixel_sizes(0,size); k=size/up; x=0; G=[]
+    f=hb.Font(hb.Face(hb.Blob.from_file_path(font))); up=f.face.upem; b=hb.Buffer(); b.add_str(text); b.guess_segment_properties(); hb.shape(f,b); face=ft.Face(open(font,"rb")); face.set_pixel_sizes(0,size); k=size/up; x=0; G=[]
     for i,p in zip(b.glyph_infos,b.glyph_positions):
         face.load_glyph(i.codepoint,ft.FT_LOAD_RENDER|ft.FT_LOAD_NO_HINTING); g=face.glyph; m=g.bitmap
         if m.width: G.append((round(x+p.x_offset*k)+g.bitmap_left,-round(p.y_offset*k)-g.bitmap_top,np.array(m.buffer,np.uint8).reshape(m.rows,m.pitch)[:,:m.width]))

@@ -12,7 +12,7 @@ Restart Claude Code, then say: "Set up the nepali-roblox-reel skill and make a n
 
 ## Needs
 
-- A Mac with Apple silicon (M1 or newer) and 5 GB free. There is a Windows setup script too, but it has not been tested.
+- A Mac with Apple silicon (M1 or newer) and 5 GB free. There is a Windows setup script too: setup, voices, sound, captions and the final video were tested on Windows, but not the 3D pictures.
 - Your own ElevenLabs account for the voices, connected in the Claude app.
 
 The setup downloads Blender, Python and ffmpeg (about 0.6 GB) into `~/.nepali-reel`. The bundled Poppins font is under the SIL Open Font License (`engine/fonts/OFL.txt`).

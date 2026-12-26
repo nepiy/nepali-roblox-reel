@@ -1,5 +1,5 @@
 # Installs everything the reels need on Windows 10/11 (64-bit Intel or AMD).  No administrator rights needed.
-# NOT TESTED YET on a real Windows computer: read any error and fix it here.
+# Tested on real Windows, except Blender's 3D pictures (the test computer had no graphics card).
 # All of it goes into %USERPROFILE%\.nepali-reel (delete that folder to remove it again).  Safe to run twice.
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
