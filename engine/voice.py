@@ -11,7 +11,7 @@ env=lambda y,w=.01:np.sqrt(np.convolve(y**2,np.ones(int(w*SR))/int(w*SR),"same")
 key=lambda t:re.sub(r"\s+","",re.sub(r"\[.*?\]","",t or ""))
 def syl(t): return max(1,len(re.findall(r"[अ-औ]|[क-ह](?!्)",re.sub(r"\[.*?\]","",t))))
 def add(files):
-    os.makedirs(T,exist_ok=True); by={key(q["text"]):n for n,q in L.items()}; F={}; wp=HERE+"/audio/words.json"; W=json.load(open(wp)) if os.path.exists(wp) else {}
+    os.makedirs(T,exist_ok=True); by={key(q["text"]):n for n,q in L.items()}; F={}; wp=HERE+"/audio/words.json"; W=json.load(open(wp,encoding="utf-8")) if os.path.exists(wp) else {}
     def walk(o):
         if isinstance(o,dict):
             [walk(v) for v in o.values()]; n=by.get(key(o.get("prompt") or o.get("text") if isinstance(o.get("prompt") or o.get("text"),str) else ""))
@@ -26,7 +26,7 @@ def add(files):
             if n in L: shutil.copy(f,f"{T}/{n}.mp3"); print("copied",n)
             else: print("not a line id, skipped:",n)
             continue
-        s=open(f,errors="ignore").read(); d=json.JSONDecoder(); i=0
+        s=open(f,encoding="utf-8",errors="ignore").read(); d=json.JSONDecoder(); i=0
         while (m:=re.compile(r"[{\[]").search(s,i)):
             try: o,i=d.raw_decode(s,m.start()); walk(o)
             except ValueError: i=m.start()+1
@@ -35,7 +35,7 @@ def add(files):
         with urllib.request.urlopen(o["url"],timeout=60) as r: open(f"{T}/{n}.mp3","wb").write(r.read())
         if o.get("words"): W[n]=[(w["text"],w["start"],w["end"]) for w in o["words"]]
         print("saved",n)
-    json.dump(W,open(wp,"w"),ensure_ascii=False,indent=0); print("still missing:",[n for n in L if not os.path.exists(f"{T}/{n}.mp3")])
+    json.dump(W,open(wp,"w",encoding="utf-8"),ensure_ascii=False,indent=0); print("still missing:",[n for n in L if not os.path.exists(f"{T}/{n}.mp3")])
 def clean(n):
     """The cleaned line, and a function from raw seconds to cleaned seconds."""
     y=load(f"{T}/{n}.mp3"); y*=.25/np.percentile(env(y),95); th=.25*10**(-38/20); on=np.where(env(y)>th)[0]; a=max(0,on[0]-int(.04*SR)); y=y[a:min(len(y),on[-1]+int(.12*SR))]; q=env(y)<th; most=int(.26*SR); keep=[]; i=0
@@ -58,7 +58,7 @@ def spread(n,y):
     for q in k: out.append((round(t,3),round(t+q*d*.9,3))); t+=q*d
     return out
 def main():
-    import reel; os.makedirs(O,exist_ok=True); wp=HERE+"/audio/words.json"; W=json.load(open(wp)) if os.path.exists(wp) else {}; M={}; jobs=[]; Y={}
+    import reel; os.makedirs(O,exist_ok=True); wp=HERE+"/audio/words.json"; W=json.load(open(wp,encoding="utf-8")) if os.path.exists(wp) else {}; M={}; jobs=[]; Y={}
     for n,q in L.items():
         if not os.path.exists(f"{T}/{n}.mp3"): print("missing",n); continue
         y,f=clean(n); cap=min(TOP,max(1,q["speed"])); k=round(min(cap,max(1,7/(syl(q["text"])/talk(y)))),3); k=1 if k<=1.02 else k; write(f"{O}/{n}.wav",y)

@@ -16,11 +16,12 @@
 import sys,os,glob,shutil,subprocess,time
 from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); HOME=os.path.join(os.path.expanduser("~"),".nepali-reel"); PY=sys.executable; os.environ["PATH"]=os.path.join(HOME,"bin")+os.pathsep+os.environ["PATH"]
+os.environ["PYTHONUTF8"]="1"; sys.stdout.reconfigure(encoding="utf-8",errors="replace"); sys.stderr.reconfigure(encoding="utf-8",errors="replace")      # Windows would otherwise fail on many non-English letters
 def find():
     c=[os.environ.get("BLENDER"),HOME+"/Blender.app/Contents/MacOS/Blender",*glob.glob(HOME+"/blender*/blender.exe"),"/Applications/Blender.app/Contents/MacOS/Blender",os.path.expanduser("~/Applications/Blender.app/Contents/MacOS/Blender"),*sorted(glob.glob(r"C:\Program Files\Blender Foundation\Blender*\blender.exe"),reverse=True),shutil.which("blender")]
     return next((p for p in c if p and os.path.isfile(p) and os.path.basename(p).lower() in ("blender","blender.exe")),None)
 def blender(script,*a,log=None,**env):
-    r=subprocess.run([find(),"-b","--python-exit-code","3","-P",script,"--",*map(str,a)],cwd=HERE,env={**os.environ,**{k:str(v) for k,v in env.items()}},capture_output=True,text=True,errors="replace"); t=r.stdout+r.stderr
+    r=subprocess.run([find(),"-b","--python-exit-code","3","-P",script,"--",*map(str,a)],cwd=HERE,env={**os.environ,**{k:str(v) for k,v in env.items()}},capture_output=True,text=True,encoding="utf-8",errors="replace"); t=r.stdout+r.stderr
     if log: os.makedirs(HERE+"/logs",exist_ok=True); open(f"{HERE}/logs/{log}.log","w",encoding="utf-8").write(t)
     if r.returncode: raise SystemExit(f"{script} stopped:\n"+"\n".join(t.strip().splitlines()[-14:]))
     return next((l for l in t.splitlines() if l.startswith("done")),"")
