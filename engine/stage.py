@@ -3,7 +3,7 @@ Shot functions are called as f(t, d): t = seconds into the shot, d = its length.
 Frames: blender -b -P animate.py -- <out folder> <light>     (reel.py calls this for you)"""
 import sys,os; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from scenery import *
-import shapes as _sh,inspect,clock
+import shapes as _sh,inspect,clock,gait
 from mathutils import Matrix,Euler
 from clock import START,DUR,SHOTS,AT,LEN,LIGHT,END,STOP,LAST,W as word,Z as line_end,loud
 from hairmove import Hair,Tail,blink
@@ -28,6 +28,9 @@ def sit_(n,x,y,top,yaw=0,face="neutral"): J=who(n); seated(J,x,y,top,yaw); J["wa
 def expr(J,e): J["want"]=e if e in J["faces"] else "neutral"
 def head(J,x=0,z=0,y=0): add(J,"head",x,y,z)      # x>0 looks down, z>0 turns towards +x of the body
 def nod(J,t,a,n=2,amp=11,f=2.2): u=(t-a)*f; head(J,amp*max(0,sin(u*2*pi)) if 0<u<n else 0)
+def walk(n,path,t,z=0,face="neutral",**k):
+    """Real steps: path(t) -> (x, y, yaw). Each foot stays where it lands while the body moves over it."""
+    x,y,a=path(t)[:3]; J=place(n,x,y,z,a,face); gait.walk(J,path,t,**{**dict(tau=.44,beta=.61,lift=.26,arm=15,lean=2,z=z),**k}); return J
 def step_(J,ph,legs,arms_,lean=0,bob=.10):
     a=sin(ph); add(J,"hipL",legs*a); add(J,"hipR",-legs*a); add(J,"kneeL",max(0,-cos(ph))*legs*1.1); add(J,"kneeR",max(0,cos(ph))*legs*1.1); add(J,"shoulderL",-arms_*a); add(J,"shoulderR",arms_*a); add(J,"elbowL",-arms_*.5); add(J,"elbowR",-arms_*.5)
     J["body"].location.z+=bob*abs(cos(ph))-bob*.6; add(J,"body",lean,0,3*a); add(J,"head",-lean*.6,0,-3*a)
@@ -71,11 +74,11 @@ MOUTHS={"neutral":("neutral","talk2","talk"),"dots":("dots","talk2","talk"),"hap
 def face(J,n,T):
     e=J.get("want","neutral"); v=loud(n,int(T*15)/15)
     if v is not None: a=MOUTHS.get(e,(e,e+"talk2",e+"talk")); q=a[v]; q=q if q in J["faces"] else ("neutral","talk2","talk")[v]
-    else: b=blink(J["name"],T); q=b if b and e not in ("happy","laugh","shock","dots","squint") else e
+    else: b=blink(J["name"],T); r="teary" if e.startswith("teary") else "sad" if e.startswith("sad") else ""; q=b if b and e not in ("happy","laugh","shock","dots","squint","cry") else e; q=r+b if b and r and r+b in J["faces"] else q      # sad people stay sad while they blink
     show(J,q if q in J["faces"] else "neutral")
 def run(MOVE,build,cover=None):
     """build(light) puts everyone in P, props in X, builds the place and the camera."""
-    a=sys.argv[sys.argv.index("--")+1:]; out,kind=os.path.abspath(a[0]),a[1]; os.makedirs(out,exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); random.seed(2); CAST.clear(); build(kind); expressions(); [mood(J,"neutral") for J in CAST]; join_static(); env=os.environ.get
+    a=sys.argv[sys.argv.index("--")+1:]; out,kind=os.path.abspath(a[0]),a[1]; os.makedirs(out,exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); random.seed(2); CAST.clear(); build(kind); [gait.ankles(J,joint) or J.__setitem__("leg",(abs(J["kneeL"].location.z)+abs(J["ankleL"].location.z))*J["hipL"].scale.z*J["root"].scale.z) for J in CAST]; expressions(); [mood(J,"neutral") for J in CAST]; join_static(); env=os.environ.get
     if set(MOVE)!=set(START): raise SystemExit(f"Shots in story.py and animate.py differ: {set(MOVE)^set(START)}")
     sc=bpy.context.scene; vl=bpy.context.view_layer; vl.update(); PROPS=[k for k,v in X.items() if isinstance(v,bpy.types.Object)]
     mov=[o for J in P.values() for o in [J["root"]]+[v for v in J.values() if isinstance(v,bpy.types.Object)]]+[X[k] for k in PROPS]+FREE_; rest=[(o,o.location.copy(),o.rotation_euler.copy(),o.scale.copy()) for o in mov]; HA={}
@@ -85,13 +88,13 @@ def run(MOVE,build,cover=None):
         elif any(n.startswith("hair") for n in names): HA[k]=Hair(J,J.get("long",False),J.get("bounce",.8))
     for h in HA.values(): h.rel=h.rest_rel=h.J["body"].matrix_world.inverted()@h.o.matrix_world
     def pose(s,t,f=None):
-        global NOW,TT; NOW=s; ON.clear(); T=TT=START[s]+t
+        global NOW,TT; NOW=s; ON.clear(); [J.pop(q,0) for J in P.values() for q in ("walk","plants","rising")]; T=TT=START[s]+t
         for o,l,r,k in rest: o.location=l; o.rotation_euler=r; o.scale=k
         for k in PROPS: vis(k,False)
         (f or MOVE[s])(max(0,t),DUR[s])
         for i,(k,J) in enumerate(P.items()):
             if k not in ON: J["root"].location=(400,400,-50)
-            else: J["body"].location.z+=.018*sin(T*2.4+i)*(T<STOP)
+            else: J["body"].location.z+=.018*sin(T*2.4+i)*(T<STOP); h=J["head"].rotation_euler; h.z=max(-1.2,min(1.2,h.z)); gait.settle(J,t)      # feet on the ground, necks inside human limits
         vl.update()
     sc.eevee.taa_render_samples=24; sc.render.image_settings.file_format="JPEG"; sc.render.image_settings.quality=95; sc.render.resolution_x,sc.render.resolution_y=1080,1920
     if env("COVER"):

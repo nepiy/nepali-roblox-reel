@@ -88,7 +88,7 @@ This copies the engine into a new folder, one folder per episode. Run every late
 | `animate.py` | one function per shot | replace everything |
 | `score.py` | the song | new `PROG` and `TUNE` |
 | `shapes.py`, `hair.py`, `paint.py`, `faces.py`, `words.py`, `scenery.py` | building blocks for bodies, hair, clothes, faces, lettering and sets | reuse, add to them |
-| `stage.py`, `hairmove.py`, `clock.py` | posing, camera, render loop, moving hair, blinks, timing | reuse |
+| `stage.py`, `gait.py`, `hairmove.py`, `clock.py` | posing, planted feet and walking, camera, render loop, moving hair, blinks, timing | reuse |
 | `voice.py`, `faster.py`, `mix.py`, `captions.py`, `check.py`, `reel.py` | voices, sound, captions, checks, the step runner | reuse |
 
 The boy, girl, lane and two greeting lines in the engine are plain examples that show how the parts fit together. Never ship them as they are: design new characters and places for the user.
@@ -111,8 +111,9 @@ Keep from episode to episode: Roblox style, and the big coloured anime irises. C
 - **Everyone distinct.** Different face, hair outline, build, clothes and one accessory each, extras included. Compare the heads from the front; a ponytail that only shows from behind does not count as a difference.
 - **Hair** is one full mass of broad, layered, pointed locks over a solid `shell`. No tubes, no thousands of thin strands, no gaps. Check it from above as well.
 - **Girls** are slim and smooth, never blocky: gentle shoulders, natural waist, slender tapered arms, rounded C-shaped hands, smooth oval head, soft swept fringe. Each girl gets her own hairstyle.
-- **Legs** have a thick thigh, a square knee, a narrow ankle and cloth folds. Even tubes read as pipes, and beige cloth reads as bare skin in warm light.
-- **Expressions** per face: neutral, happy, laugh, smile, sad, shock, annoyed, smug, soft, talking versions, `blink` and `half` (half-closed lids).
+- **Legs** have a thick thigh, a square knee, a narrow ankle and cloth folds. Even tubes read as pipes, and beige cloth reads as bare skin in warm light. Build them with `trouser()` (`baggy()` uses it): the knee folds into a square corner by itself. It needs two pictures from `looks.py`, `<name>` and `<name>_cuff` for the turned-up hem.
+- **Skirts and long shirts** go through `coattail()`, so they swing with the legs and drape over the lap when someone sits.
+- **Expressions** per face: neutral, happy, laugh, smile, sad, shock, annoyed, smug, soft, talking versions, `blink` and `half` (half-closed lids), with sad and tearful blinks so a sad face stays sad.
 - Pillow puts the Nepali short-i sign (ि) in the wrong place. Draw Devanagari with `words.py` and read every painted word at full size.
 
 Render with `reel looks`, `reel looks heads` and `reel looks <name>`; pictures land in `pictures/`. Look at front, three-quarter and side views, and seated legs if anyone sits.
@@ -157,14 +158,14 @@ Until voices exist, the times are estimated from syllables, so shots can be plan
 
 ## 6. Animation
 
-Each shot is a function `s<name>(t, d)`: `t` is seconds into the shot, `d` its length. It places people, poses them, sets expressions and moves the camera. Useful helpers in `stage.py`: `place`, `sit_`, `step_` (walking), `arms`, `sign` (timed gestures), `head`, `nod`, `expr`, `hold` (a prop in the hands), `vis`, `toward`, `rise`, `bump`, `add`, `cam`, `push` (slow camera move).
+Each shot is a function `s<name>(t, d)`: `t` is seconds into the shot, `d` its length. It places people, poses them, sets expressions and moves the camera. Useful helpers in `stage.py`: `place`, `sit_`, `walk` (real steps along a path: `walk("A", lambda s: (x, y, yaw), t)`), `arms`, `sign` (timed gestures), `head`, `nod`, `expr`, `hold` (a prop in the hands), `vis`, `toward`, `rise`, `bump`, `add`, `cam`, `push` (slow camera move).
 
 - People face whoever they speak to, with body and head, never the camera. Use `toward(x, y, tx, ty)` for the angle.
 - Nobody crosses in front of a face, and no prop or passer-by comes close to the lens.
 - Vary camera height, distance and side. Keep some movement in every shot.
 - Blinks go half → closed → closed → half, and each person has their own rhythm.
 - Ease between poses. No change of pose, such as kneeling to walking, may happen in one frame; ease with `rise` and `mix`.
-- Feet stay on the ground, hands really touch what they hold, and nothing sinks into a seat.
+- Feet stay on the ground: `walk` plants every step, and `gait.plants(J, {"L": .3, "R": -.2})` sets a wide stance. Hands really touch what they hold, and nothing sinks into a seat.
 - Keep faces and important action clear of the caption line (y ≈ 1390).
 
 Check in rounds: `reel stills` makes a numbered contact sheet in `stills/`, fix, repeat. `reel stills <shot,shot> .1,.5,.9` shows chosen moments of chosen shots. Then show the stills and wait for the go-ahead.

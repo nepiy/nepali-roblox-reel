@@ -26,11 +26,12 @@ def girl(x=0,**k):      # slim, smooth body with rounded C-shaped hands
     head(2.35)
     def f():
         J=build("girl",x,**{**dict(skin="E3B088",scale=.95),**k}); figure(J,None,"E3B088",chest=.96,waist=.68,hip=.96,arm=.33,tall=1.22); B=J["body"]; a=.33*.62; u=AL*.78
-        cyl(loft("kurti",[(-.95,1.34,.96,0),(-.93,1.35,.97,0),(-.45,1.20,.84,0),(.10,1.05,.68,0),(.50,.94,.62,0),(.84,.80,.55,0),(1.14,.90,.59,0),(1.42,1.02,.64,-.02),(1.64,.96,.57,-.01),(1.76,.74,.50,0)],X(),B,n=2.4,N=64,cap=False),"girl_print",ku=4,kv=.55); cyl(loft("hem",[(-.99,1.37,.99,0),(-.84,1.335,.955,0)],X(),B,n=2.4,N=64),"girl_edge")
+        cyl(loft("kurti",[(.02,1.07,.70,0),(.10,1.05,.68,0),(.50,.94,.62,0),(.84,.80,.55,0),(1.14,.90,.59,0),(1.42,1.02,.64,-.02),(1.64,.96,.57,-.01),(1.76,.74,.50,0)],X(),B,n=2.4,N=64),"girl_print",ku=4,kv=.55)
+        k_=np.linspace(-.95,.08,14); coattail(J,cyl(openloft("skirt",[(z,float(np.interp(z,[-.95,-.45,.08],[1.36,1.22,1.07])),float(np.interp(z,[-.95,-.45,.08],[1.02,.86,.70])),0,-1.5) for z in k_],X(),B,n=2.4,thick=.035),"girl_print",ku=4,kv=.55),lap=(.62,.335)); coattail(J,cyl(openloft("skirthem",[(z,1.40-.02*i,1.06-.02*i,0,-1.5) for i,z in enumerate((-.99,-.92,-.85))],X(),B,n=2.4,thick=.045),"girl_edge"),lap=(.635,.35))      # the skirt drapes over her lap when she sits
         for S,q in (("L",-1),("R",1)):
             sh=J["shoulder"+S]; cyl(loft("sleeve",[(.27,a*.5,a*.45,0),(.23,a*1.4,a*1.2,0),(.13,a*1.8,a*1.5,0),(0,a*1.74,a*1.6,0),(-u*.42,a*1.62,a*1.55,0),(-u*.44,a*1.2,a*1.2,0)],X(),sh,n=2.1,N=32),"girl_print",ku=2,kv=.55).location.x=-q*.03; t=c=LL*.5
             for j in ("hip","knee"): [bpy.data.objects.remove(o) for o in list(J[j+S].children) if o.type=="MESH"]
-            wrap(loft("thigh",[(.16,.38,.50,0),(.04,.44,.55,0),(-t*.5,.46,.56,0),(-t-.04,.45,.54,0)],X(),J["hip"+S],n=3.4,N=48),"girl_white",plain=.5); kn=J["knee"+S]; wrap(loft("shin",[(.05,.45,.54,0),(-c*.45,.42,.50,0),(-c*.90,.36,.44,0)],X(),kn,n=3.4,N=48),"girl_white",plain=.5); block("shoe",(.40,.60,.20),mat("shoe girl","B8432F",.5),kn,(0,-.12,-c+.04),r=.09,n=4); block("sole",(.44,.66,.10),mat("sole girl","F3E6D0",.6),kn,(0,-.12,-c-.06),r=.04,n=4)
+            trouser(J,S,q,"girl_white",.45,.52,.98,t,c); kn=J["knee"+S]; block("shoe",(.40,.60,.20),mat("shoe girl","B8432F",.5),kn,(0,-.12,-c+.04),r=.09,n=4); block("sole",(.44,.66,.10),mat("sole girl","F3E6D0",.6),kn,(0,-.12,-c-.06),r=.04,n=4)
         hair_girl(J); return J
     return shaped(rounded(f),1.5,.78,.6,(1.34,1.28,1.26))
 PEOPLE=dict(boy=boy,girl=girl)

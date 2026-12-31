@@ -17,6 +17,8 @@ E=dict(neutral=(.10, 0, 0,    0,   0,  "neutral",(0,0),None), blink=(0,0,0,0,0,"
        sideeye=(.36,0,.06,-4,18,"smirk",(60,0),None), dots=(0,0,0,8,4,"smile",(0,0),"dot"))
 E.update(half=(.56,0,0,0,0,"neutral",(0,62),None),cool=(.17,.07,0,-34,16,"frown",(0,0),None),easy=(.05,0,.05,8,6,"smile",(0,0),None),soft=(.17,0,0,12,4,"smile",(0,0),None),wise=(.10,0,.10,10,6,"smirk",(0,0),None))
 for e in ("sad","teary","smile","annoyed","shock","laugh","soft","determined"): a=E[e]; E[e+"talk"]=a[:5]+("talk",)+a[6:]; E[e+"talk2"]=a[:5]+("o",)+a[6:]
+# blinking while sad keeps the sad brows, mouth and tears
+E.update(sadhalf=(.58,-.07,0,55,-30,"sad",(0,62),None),sadblink=(0,0,0,55,-30,"sad",(0,0),"line"),tearyhalf=(.57,-.05,.12,40,-20,"wobble",(0,62),None),tearyblink=(0,0,0,40,-20,"wobble",(0,0),"line"))
 Z=3; S=1024*Z; INK=(24,17,20)
 def bz(a,b,c,n=30): t=np.linspace(0,1,n)[:,None]; a,b,c=map(np.array,(a,b,c)); return (1-t)**2*a+2*(1-t)*t*b+t*t*c
 def poly(d,P,c): d.polygon([(float(x)*Z,float(y)*Z) for x,y in P],fill=c)
@@ -74,6 +76,7 @@ def face(who,expr,anime=False,x=165,y=455,w=88,h=66,iris=(40,28,24),ir=.42,lid0=
                 stroke(d,list(zip(X,bot))[int(n*.45):int(n*.97)],[2,6,4],(92,54,50))
             else: stroke(d,list(zip(X,top)),[line,line*1.25,line],INK); stroke(d,list(zip(X,bot)),[line,line*.9,line],INK)
             if expr=="teary" or expr.startswith("teary"): stroke(d,list(zip(X,bot-6))[10:-10],[5,9,5],(168,222,250)); d.ellipse([(cx+s*w*.5-10)*Z,(y+H+8)*Z,(cx+s*w*.5+10)*Z,(y+H+38)*Z],fill=(150,215,250,235))
+        if expr=="tearyblink": d.ellipse([(cx+s*w*.5-10)*Z,(y+h+8)*Z,(cx+s*w*.5+10)*Z,(y+h+38)*Z],fill=(150,215,250,235))
         if expr=="cry": stroke(d,[(cx,y+30),(cx+s*4,y+190)],[14,24],(140,210,250,225))
         by=y-h-bh; a=(cx-s*w*.86,by-bi*.42+4); b=(cx+s*w*1.02,by-bo*.42+12); mid=((a[0]+b[0])/2+s*8,min(a[1],b[1])-17); stroke(d,bz(a,mid,b),[bw*.8,bw,bw*.72,bw*.25],brow)
         if age: stroke(d,bz((cx-s*w*.5,y+h+20),(cx+s*w*.2,y+h+30),(cx+s*w*.8,y+h+12)),[2,5,2],skin+(120,)); stroke(d,[(cx+s*(w+22),y-4),(cx+s*(w+46),y-14)],[5,2],skin+(120,)); stroke(d,[(cx+s*(w+22),y+12),(cx+s*(w+46),y+16)],[5,2],skin+(120,)); stroke(d,bz((512+s*78,mouth[1]-52),(512+s*100,mouth[1]-20),(512+s*92,mouth[1]+14)),[2,6,2],skin+(110,))

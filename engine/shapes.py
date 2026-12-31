@@ -248,12 +248,53 @@ def wrap(o,name,v0=0,v1=1,flip=False,plain=0):
             if plain: uv.data[l].uv=((C_[me.loops[l].vertex_index][0]+C_[me.loops[l].vertex_index][1])*plain,C_[me.loops[l].vertex_index][2]*plain); continue
             u=x/2 if ny<-abs(nx)*.9 else (.5+(1-x)/2 if ny>abs(nx)*.9 else .5+q[1]/2); uv.data[l].uv=(min(max(u,.003 if u<.5 else .503),.497 if u<.5 and ny<-abs(nx)*.9 else .997),v)
     return o
+def trouser(J,S,q,name,w,d,hem,t,c):
+    """One whole trouser leg, boxy like Roblox: flat thigh, a square knee corner when it bends, straight shin narrowing to a turned-up cuff."""
+    N,K=72,90; z0,z1=.07,-(t+c*.86); kn=-t; g_=np.linspace(-1,1,K); g_=np.sign(g_)*np.abs(g_)**1.5; Z=np.where(g_<0,kn-g_*(z0-kn),kn-g_*(kn-z1)); f_=lambda *v:np.interp(-Z,[-z0,.10,t*.6,t,t+c*.4,-z1],v)
+    W_=f_(.93,1.0,.99,.96,.90,.84*hem)*w; D_=f_(.93,1.0,.98,.95,.86,.78*hem)*d; ang=2*math.pi*np.arange(N)/N; cs,sn=np.cos(ang),np.sin(ang); n=11; X_=np.sign(cs)*np.abs(cs)**(2/n); Y_=np.sign(sn)*np.abs(sn)**(2/n); H=np.zeros((K,N))
+    for zc,a0,th,wd,sl,am in ((kn+.30,0,.022,.45,.16,.012),(kn+.30,180,.022,.45,-.16,.012),(kn-.24,0,.022,.45,-.14,.011),(kn-.24,180,.022,.45,.14,.011),(-.16,262,.024,.5,.22,.011),(-.24,282,.024,.5,-.20,.009),(z1+.14,275,.022,.8,.06,.012),(z1+.22,262,.022,.7,-.05,.010),(z1+.17,90,.024,.8,.05,.012)):      # shallow, sharp cloth folds that never change the outline
+        u=(ang-math.radians(a0)+math.pi)%(2*math.pi)-math.pi; H+=am*np.exp(-((Z[:,None]-zc-sl*u)/th)**2)*np.exp(-(u/wd)**2)
+    bx=X_[None]*(W_[:,None]/2+H); by=Y_[None]*(D_[:,None]/2+H); vs=np.stack([bx,by,np.repeat(Z[:,None],N,1)],-1); fs=[(k*N+i,(k+1)*N+i,(k+1)*N+(i+1)%N,k*N+(i+1)%N) for k in range(K-1) for i in range(N)]+[tuple(range(N)),tuple((K-1)*N+i for i in range(N-1,-1,-1))]
+    hp=J["hip"+S]; o=wrap(smooth(mesh("thigh",[tuple(map(float,v)) for v in vs.reshape(-1,3)],fs,X(),hp)),name,0,1,q<0)
+    ar=bpy.data.armatures.new("leg"); R=bpy.data.objects.new("legrig"+S,ar); bpy.context.collection.objects.link(R); R.parent=hp; R.hide_render=True; bpy.context.view_layer.objects.active=R; bpy.ops.object.mode_set(mode="EDIT")
+    for nm,z in (("thighb",0),("shinb",-t)): b=ar.edit_bones.new(nm); b.head=(0,0,z); b.tail=(0,.3,z); b.roll=0
+    bpy.ops.object.mode_set(mode="OBJECT"); p=R.pose.bones["shinb"].constraints.new("COPY_TRANSFORMS"); p.target=J["knee"+S]
+    ga,gb=o.vertex_groups.new(name="thighb"),o.vertex_groups.new(name="shinb"); U=np.clip((kn+.10-Z)/.20,0,1); U=U*U*(3-2*U)
+    for k in range(K): ids=list(range(k*N,k*N+N)); ga.add(ids,float(1-U[k]),"REPLACE"); gb.add(ids,float(U[k]),"REPLACE")
+    # the shape at a full bend: both halves stay flat and meet in a mitred corner; stored as a shape key that follows the knee
+    full=math.radians(84); tn=math.tan(full/2); s_=kn-Z; g=np.clip(1-np.abs(s_)/.72,0,1)[:,None]; sh=-by*tn*g; T=np.empty_like(vs); T[...,0]=bx; up=s_[:,None]<=0; zt=s_[:,None]+sh; zs=s_[:,None]-sh
+    T[...,1]=np.where(up,by,by*math.cos(full)+zs*math.sin(full)); T[...,2]=kn+np.where(up,-zt,by*math.sin(full)-zs*math.cos(full))
+    near=np.clip(1-np.abs(s_)/.12,0,1)[:,None,None]
+    for _ in range(3): M_=T.copy(); M_[1:-1]=(T[:-2]+T[1:-1]*2+T[2:])/4; T=T*(1-near)+M_*near      # just takes the razor edge off the corner
+    ph=2*np.arctan2(U*math.sin(full/2),(1-U)+U*math.cos(full/2))[:,None]; y,z=T[...,1],T[...,2]-kn; Q=T.copy(); Q[...,1]=y*np.cos(ph)+z*np.sin(ph); Q[...,2]=kn-y*np.sin(ph)+z*np.cos(ph)
+    o.shape_key_add(name="Basis",from_mix=False); sk=o.shape_key_add(name="bent",from_mix=False); sk.data.foreach_set("co",Q.astype(np.float32).ravel()); sk.slider_max=1.15; dr=sk.driver_add("value").driver; dr.type="SCRIPTED"; v=dr.variables.new(); v.name="k"; v.targets[0].id=J["knee"+S]; v.targets[0].data_path="rotation_euler[0]"; dr.expression="k*%.5f"%(1/full)
+    m=o.modifiers.new("bend","ARMATURE"); m.object=R; m.use_deform_preserve_volume=True; m.use_vertex_groups=True
+    cw,cd=float(W_[-1]),float(D_[-1]); cuff=block("cuff",(cw+.07,cd+.07,.19),X(),J["knee"+S],(0,0,z1+t+.065),r=.03,n=11); wrap(cuff,name+"_cuff",plain=.7); return o
+lerp_=lambda a,b,k:a+(b-a)*k
+def coattail(J,o,lap=None,coat=False):
+    """Make a coat's lower half swing with the legs, so a thigh never cuts through it."""
+    B=J["body"]; ar=bpy.data.armatures.new("coat"); R=bpy.data.objects.new("coatrig",ar); bpy.context.collection.objects.link(R); R.parent=B; R.hide_render=True; bpy.context.view_layer.objects.active=R; bpy.ops.object.mode_set(mode="EDIT")
+    for nm,p in (("still",(0,0,0)),("L",J["hipL"].location),("R",J["hipR"].location)): b=ar.edit_bones.new(nm); b.head=p; b.tail=V(p)+V((0,.3,0)); b.roll=0
+    bpy.ops.object.mode_set(mode="OBJECT"); g={n:o.vertex_groups.new(name=n) for n in ("still","L","R")}; w=max(v.co.x for v in o.data.vertices)
+    for S in "LR": c=R.pose.bones[S].constraints.new("COPY_TRANSFORMS"); c.target=J["hip"+S]
+    for v in o.data.vertices: u=min(1,max(0,(-.03-v.co.z)/.26)); r=min(1,max(0,.5+v.co.x/(w*.30))); r=r*r*(3-2*r); g["still"].add([v.index],1-u,"REPLACE"); g["L"].add([v.index],u*(1-r),"REPLACE"); g["R"].add([v.index],u*r,"REPLACE")
+    # sitting: the back of the coat gathers on the seat instead of hanging through it (a shape that follows the hip)
+    co=np.array([v.co for v in o.data.vertices]); y_=np.ptp(co[:,1])/2; b_=np.clip((co[:,1]+y_*.45)/(y_*.8),0,1); b_=b_*b_*(3-2*b_); lo=co[:,2]<0; T2=co.copy(); T2[lo,2]=co[lo,2]*(1-.93*b_[lo]); T2[lo,1]=np.where(co[lo,1]>0,co[lo,1]*(1-.10*b_[lo]),co[lo,1])
+    if lap or coat: ring_={}; [ring_.setdefault(round(float(v[2]),3),[]).append(abs(float(v[0]))) for v in co]; W_=np.array([max(ring_[round(float(v[2]),3)]) for v in co]); ry={}; [ry.setdefault(round(float(v[2]),3),[]).append(abs(float(v[1]))) for v in co]; D_=np.array([max(ry[round(float(v[2]),3)]) for v in co]); k1=np.clip(-co[:,2]/.30,0,1); k1=k1*k1*(3-2*k1)
+    if lap:      # a skirt: lies close over the thighs, lap=(half width, half depth) of both legs together
+        T2[:,0]=co[:,0]*(1+(lap[0]/W_-1)*k1); f_=co[:,1]<=0; T2[f_,1]=(co[:,1]*(1+(lap[1]/D_-1)*k1))[f_]; T2[~f_,1]=np.minimum(T2[~f_,1],lerp_(T2[~f_,1],lap[1],k1[~f_]))
+    if coat:      # an open coat: both fronts slide off the lap, and all of it settles on the seat round him
+        d=-co[:,2]; h_=C.T[0]/2; sp=np.maximum(d-.40,0)*.30; fr=np.clip((-co[:,1]+.05)/.30,0,1); q_=np.sign(co[:,0]+1e-6); xw=co[:,0]*(1+sp*.35); xw=xw*(1-fr*k1)+q_*(h_+.10+sp*.6)*fr*k1; yw=np.where(co[:,1]<0,co[:,1]*(1-.55*k1)-sp*.2,co[:,1]+sp*.5); zw=-np.minimum(d,C.T[1]*.42+.02*np.sin(co[:,0]*14)); m_=d>.02; T2=co.copy(); g1=np.clip((d-.03)/.26,0,1); T2[m_,0]=xw[m_]; T2[m_,1]=((1-g1)*yw-g1*zw)[m_]; T2[m_,2]=((1-g1)*zw+g1*yw)[m_]
+    o.shape_key_add(name="Basis",from_mix=False); k_=o.shape_key_add(name="tuck",from_mix=False); k_.data.foreach_set("co",T2.astype(np.float32).ravel()); dr=k_.driver_add("value").driver; dr.type="SCRIPTED"
+    for nm in "LR": v_=dr.variables.new(); v_.name=nm; v_.targets[0].id=J["hip"+nm]; v_.targets[0].data_path="rotation_euler[0]"
+    dr.expression="min(1,max(0,(-max(L,R)-.7)/.6))"
+    m=o.modifiers.new("swing","ARMATURE"); m.object=R; m.use_deform_preserve_volume=True; o.modifiers.move(len(o.modifiers)-1,0); return o
 def baggy(J,name,wide=1.0,hem=1.12,shoe="F4F1EA",sole="FFFFFF",trim="1B1B1F"):
     """Loose straight trousers over chunky trainers."""
     tw,td,th=C.T; lw=tw/2-.02; t=c=LL*.5
     for S,q in (("L",-1),("R",1)):
         for j in ("hip","knee"): [bpy.data.objects.remove(o) for o in list(J[j+S].children) if o.type=="MESH"]
-        wrap(block("thigh",(lw*wide,td*.98,t+.12),X(),J["hip"+S],(0,0,-t/2),r=.07,n=12),name,.5,1,q<0); wrap(block("shin",(lw*wide*(1+hem)/2,td*(1+hem)/2,c*.86),X(),J["knee"+S],(0,0,-c*.42),r=.05,n=12,top=2/(1+hem)*1.0),name,0,.52,q<0)
+        trouser(J,S,q,name,lw*wide,td*.98,hem,t,c)
         k=J["knee"+S]; block("shoe",(lw*.98,td*1.32,.30),mat("shoe9"+shoe,shoe,.5),k,(0,-td*.17,-c+.10),r=.13,n=5); block("toe",(lw*.86,.30,.13),mat("toe9"+sole,sole,.5),k,(0,-td*.72,-c+.05),r=.06,n=5); block("sole",(lw*1.03,td*1.38,.13),mat("sole9"+sole,sole,.6),k,(0,-td*.17,-c-.055),r=.05,n=5); block("lace",(lw*.40,.34,.05),mat("lace9"+trim,trim,.6),k,(0,-td*.52,-c+.25),r=.02,n=5,rot=(18,0,0))
 def shirt(J,who,flare=1.10,hand=.90):
     """Painted jacket or hoodie on the torso and arms."""
@@ -294,7 +335,7 @@ def cyl(o,name,ku=4,kv=.5,top_from=10**9):
 def collar(J,name,w,d,h=.15,y=-.02,gap=9):
     th=C.T[2]; return wrap(openloft("stand",[(th-.06,w,d,y,gap),(th+h,w*.95,d*.96,y,gap+4)],X(),J["body"],n=2.4,thick=.06),name,plain=.5)
 def kurta(J,name,drop=.62):
-    tw,td,th=C.T; return wrap(openloft("skirt",[(-drop,tw*1.12,td*1.24,0,0),(-drop/2,tw*1.07,td*1.14,0,0),(0,tw*1.02,td*1.03,0,0),(.10,tw*1.005,td,0,0)],X(),J["body"],n=8,thick=.03),name,plain=.45)
+    tw,td,th=C.T; return coattail(J,wrap(openloft("skirt",[(z,tw*(1.10-.06*(z+drop)/drop),td*(1.42-.26*(z+drop)/drop),0,0) for z in np.linspace(-drop,-.02,12)]+[(.03,tw*1.03,td*1.08,0,0),(.12,tw*1.015,td*1.01,0,0)],X(),J["body"],n=8,thick=.03),name,plain=.45))
 def seated(J,x,y,top,yaw=0):
     """Sit J with the seat top at height `top`."""
     s_=J["root"].scale.x; put(J,x,y,top-LL*s_,yaw); sit(J,LL+.12); rot(J,"kneeL",84); rot(J,"kneeR",84)

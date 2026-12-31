@@ -47,7 +47,7 @@ def mass(name,rh,L,H,m,dark,light,seed=1,R=.105,rnd=.42,point=1.7,full=.45):
     rng=np.random.default_rng(seed); O=11; I=5; M=O+I; V_,F_,C_,N_,S_=[],[],[],[],[]; dk,lt=A(*hexcol(dark)),A(*hexcol(light)); o=0
     a=np.linspace(-1,1,O); b=np.linspace(1,-1,I+2)[1:-1]; cx=np.concatenate([a,b]); hgt=np.concatenate([(1-a**2)**.7,-.15*(1-b**2)]); out=np.concatenate([np.ones(O),-np.ones(I)])
     for id_,(Q,w,th,sh) in enumerate(L):
-        Q=np.asarray(Q,np.float32); K=len(Q); T=np.gradient(Q,axis=0); ds=np.linalg.norm(T,axis=1); T/=ds[:,None]+1e-7; n=grad(rh.base,Q); low=np.clip((-.02-Q[:,2])/.05,0,1)[:,None]; r_=Q*A(1,1,0); r_/=np.linalg.norm(r_,axis=1)[:,None]+1e-6; n=n*(1-low)+r_*low; h=n/(np.linalg.norm(n,axis=1)[:,None]+1e-6)
+        Q=np.asarray(Q,np.float32); K=len(Q); T=np.gradient(Q,axis=0); ds=np.linalg.norm(T,axis=1); T/=ds[:,None]+1e-7; n=grad(rh.base,Q); low=np.clip((-.02-Q[:,2])/.05,0,1)[:,None]*(not getattr(rh,'free',False)); r_=Q*A(1,1,0); r_/=np.linalg.norm(r_,axis=1)[:,None]+1e-6; n=n*(1-low)+r_*low; h=n/(np.linalg.norm(n,axis=1)[:,None]+1e-6)
         n=n-(n*T).sum(1)[:,None]*T; n/=np.linalg.norm(n,axis=1)[:,None]+1e-6; s=np.cross(T,n); u=np.linspace(0,1,K); W=w*np.where(u<.25,.6+.4*np.sin(np.minimum(u/.25,1)*math.pi/2),np.maximum(1-np.clip((u-full)/(1-full),0,1)**point,.012)); t=th*np.maximum(W/w,.05)
         V_.append((Q[:,None]+s[:,None]*(cx*W[:,None])[...,None]+n[:,None]*(hgt*t[:,None]-(cx*W[:,None])**2/(2*R))[...,None]).reshape(-1,3))
         nn=(h*.55+n*.45)[:,None]+s[:,None]*(cx*rnd)[None,:,None]; nn/=np.linalg.norm(nn,axis=-1)[...,None]; N_.append((nn*out[None,:,None]).reshape(-1,3))
