@@ -103,6 +103,7 @@ def run(MOVE,build,cover=None):
             pose(s,t,cover); [h.step(1/FPS,i==0 or n not in ON) for n,h in HA.items()]
         [h.apply(-1) for n,h in HA.items() if n in ON]; [show(P[n],P[n]["want"] if P[n].get("want") in P[n]["faces"] else "neutral") for n in ON]; sc.render.filepath=out+"/cover_raw.jpg"; bpy.ops.render.render(write_still=True); print("done",kind,1); return
     mine=[s for s in START if LIGHT[s]==kind]; frames=[(round(START[s]*FPS)+f,s,f/FPS) for s in mine for f in range(round(DUR[s]*FPS))]; k,m=map(int,env("PART","0/1").split("/")); test,fr,only=env("TEST"),env("FRAMES"),env("SHOTS"); scale=float(env("SCALE","1")); sc.render.resolution_percentage=round(scale*100)
+    if scale<.5: sc.eevee.taa_render_samples=8      # a draft: small and quick
     if test: sc.eevee.taa_render_samples=12; want=[round(START[s]*FPS)+min(round(DUR[s]*FPS)-1,int(DUR[s]*FPS*float(u))) for s in mine if not only or s in only.split(",") for u in env("AT",".12,.5,.92").split(",")][k::m]
     elif fr: q={f for f,_,_ in frames}; want=[f for f in map(int,fr.split(",")) if f in q][k::m]
     else: want=[f for i in range(0,len(frames),40) if (i//40)%m==k for f,_,_ in frames[i:i+40]]; want=[f for f in want if not (f>LAST or os.path.exists(f"{out}/{f:05d}.jpg") and os.path.getsize(f"{out}/{f:05d}.jpg"))][:int(env("MOST","110"))]      # a fresh Blender every 110 frames keeps memory flat

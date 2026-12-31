@@ -30,7 +30,7 @@ If the user asks for render status, reply with frames done, percent and time lef
 
 Everything the tools need is installed by one script in this skill. It uses Blender if a recent one is already there and otherwise downloads it from blender.org, checks it, and adds Python, its packages and ffmpeg. It needs no password and no Homebrew, and keeps everything in `~/.nepali-reel`.
 
-On a new computer, look first, tell the user what will be downloaded (about 0.6 GB when nothing is there), and run it once they agree:
+On a new computer, look first, tell the user what will be downloaded (about 0.6 GB when nothing is there), and run it once they agree. On a Mac:
 
 ```bash
 bash ~/.claude/skills/nepali-roblox-reel/setup/setup.sh --check
@@ -40,8 +40,18 @@ bash ~/.claude/skills/nepali-roblox-reel/setup/setup.sh --check
 bash ~/.claude/skills/nepali-roblox-reel/setup/setup.sh
 ```
 
+On Windows (the same two steps, from PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\nepali-roblox-reel\setup\setup.ps1" -Check
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\nepali-roblox-reel\setup\setup.ps1"
+```
+
 - Mac: needs Apple silicon (M1 or newer), 5 GB free and ideally 16 GB of memory. Blender 5 does not run on Intel Macs.
-- Windows: `powershell -ExecutionPolicy Bypass -File setup.ps1` in the same folder. Setup, painting, voices, sound, captions and the final video were tested on real Windows. Blender's 3D pictures were not, so make one small picture first and fix what fails.
+- Windows: 10 or 11, 64-bit, with an Intel or AMD processor (not ARM), 5 GB free, ideally 16 GB of memory and an up-to-date graphics driver. The whole path was tested on a Windows machine, also with a Nepali user name: setup, characters, a place, voices, stills, a draft video and the cover. That machine had no graphics card, so how fast a normal PC renders is not known; time one still before promising an hour. If Blender itself stops, update the graphics driver first, then try `$env:BLENDER_ARGS = "--gpu-backend opengl"` (or `vulkan`) before the step. Put paths in quotes, because Windows user names often have a space.
 - Voices: the user adds the ElevenLabs connector in the Claude app's connector settings and signs in themselves. It needs their own ElevenLabs account and spends its credits. No script can do this part. Everything except recorded voices works without it.
 
 ### Skills used alongside this one
@@ -60,7 +70,7 @@ None of these is required for a reel. Load one only when its job comes up.
 The reels run Blender from scripts, so this is only for trying things by hand in an open Blender window. The first line installs `uv`, the second adds the connector, the third adds its Blender add-on.
 
 ```bash
-brew install uv
+brew install uv   # Windows: winget install astral-sh.uv
 claude mcp add blender --scope user -e DISABLE_TELEMETRY=true -- uvx mcp-for-blender
 uvx mcp-for-blender install-addon
 ```
@@ -77,7 +87,7 @@ Look in saved memory, or ask, whether the user already has a reel project with i
 ~/.nepali-reel/bin/reel new ~/my-reel
 ```
 
-This copies the engine into a new folder, one folder per episode. Run every later step inside that folder with `~/.nepali-reel/bin/reel <step>` (`reel.cmd` on Windows); with no step it lists them all.
+This copies the engine into a new folder, one folder per episode. Run every later step inside that folder with `~/.nepali-reel/bin/reel <step>`; with no step it lists them all. On Windows the same command works in Git Bash, and in PowerShell it is `& "$env:USERPROFILE\.nepali-reel\bin\reel.cmd" <step>`.
 
 | File | Job | For a new reel |
 |---|---|---|

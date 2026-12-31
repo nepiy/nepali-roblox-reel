@@ -17,22 +17,29 @@ import sys,os,glob,shutil,subprocess,time
 from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); HOME=os.path.join(os.path.expanduser("~"),".nepali-reel"); PY=sys.executable; os.environ["PATH"]=os.path.join(HOME,"bin")+os.pathsep+os.environ["PATH"]
 os.environ["PYTHONUTF8"]="1"; sys.stdout.reconfigure(encoding="utf-8",errors="replace"); sys.stderr.reconfigure(encoding="utf-8",errors="replace")      # Windows would otherwise fail on many non-English letters
+CRASH="\nBlender itself stopped, most often because of the graphics driver. Update the driver from the maker of the graphics card (NVIDIA, AMD or Intel) and restart. If it still stops, set BLENDER_ARGS to --gpu-backend opengl or --gpu-backend vulkan and try again."
 def find():
-    c=[os.environ.get("BLENDER"),HOME+"/Blender.app/Contents/MacOS/Blender",*glob.glob(HOME+"/blender*/blender.exe"),"/Applications/Blender.app/Contents/MacOS/Blender",os.path.expanduser("~/Applications/Blender.app/Contents/MacOS/Blender"),*sorted(glob.glob(r"C:\Program Files\Blender Foundation\Blender*\blender.exe"),reverse=True),shutil.which("blender")]
+    c=[os.environ.get("BLENDER"),HOME+"/Blender.app/Contents/MacOS/Blender",*glob.glob(HOME+"/blender*/blender.exe"),"/Applications/Blender.app/Contents/MacOS/Blender",os.path.expanduser("~/Applications/Blender.app/Contents/MacOS/Blender"),*sorted(glob.glob(os.path.join(os.environ.get("ProgramFiles",r"C:\Program Files"),"Blender Foundation","Blender 5.*","blender.exe")),reverse=True),shutil.which("blender")]
     return next((p for p in c if p and os.path.isfile(p) and os.path.basename(p).lower() in ("blender","blender.exe")),None)
 def blender(script,*a,log=None,**env):
-    r=subprocess.run([find(),"-b","--python-exit-code","3","-P",script,"--",*map(str,a)],cwd=HERE,env={**os.environ,**{k:str(v) for k,v in env.items()}},capture_output=True,text=True,encoding="utf-8",errors="replace"); t=r.stdout+r.stderr
+    r=subprocess.run([find(),"-b",*os.environ.get("BLENDER_ARGS","").split(),"--python-exit-code","3","-P",script,"--",*map(str,a)],cwd=HERE,env={**os.environ,**{k:str(v) for k,v in env.items()}},capture_output=True,text=True,encoding="utf-8",errors="replace"); t=r.stdout+r.stderr
     if log: os.makedirs(HERE+"/logs",exist_ok=True); open(f"{HERE}/logs/{log}.log","w",encoding="utf-8").write(t)
-    if r.returncode: raise SystemExit(f"{script} stopped:\n"+"\n".join(t.strip().splitlines()[-14:]))
+    if r.returncode: raise SystemExit(f"{script} stopped (code {r.returncode}):\n"+"\n".join(t.strip().splitlines()[-14:])+(CRASH if os.name=="nt" and r.returncode not in (1,3) else ""))
     return next((l for l in t.splitlines() if l.startswith("done")),"")
 def py(*a): r=subprocess.run([PY,*a],cwd=HERE); r.returncode and sys.exit(r.returncode)
 def memory():
     try: return os.sysconf("SC_PAGE_SIZE")*os.sysconf("SC_PHYS_PAGES")/2**30
-    except (AttributeError,ValueError,OSError): return 16
+    except (AttributeError,ValueError,OSError): pass
+    try:      # Windows
+        import ctypes; m=(ctypes.c_ulonglong*8)(64); ctypes.windll.kernel32.GlobalMemoryStatusEx(m); return m[1]/2**30
+    except Exception: return 8
+def awake():
+    """Windows: do not fall asleep while this runs (the screen may still turn off)."""
+    if os.name=="nt": import ctypes; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
 def lights(): import clock; return list(dict.fromkeys(clock.LIGHT.values()))
 def every(out,**env):
     """All frames, a few Blenders at a time, each starting afresh every 110 frames so memory stays flat."""
-    n=int(os.environ.get("WORKERS") or max(1,min(3,int(memory()*.55/3))))
+    awake(); n=int(os.environ.get("WORKERS") or max(1,min(3,int(memory()*.55/3))))
     def part(a):
         l,k=a
         while int(blender("animate.py",out,l,log=f"{l}_{k}",PART=f"{k}/{n}",**env).split()[-1])>=110: pass
@@ -41,7 +48,7 @@ def done(d="frames"): return len([f for f in glob.glob(f"{HERE}/{d}/*.jpg") if o
 def doctor():
     ok=True; from importlib.util import find_spec
     for n,v in (("Blender",find()),("ffmpeg",shutil.which("ffmpeg")),*((m,find_spec(m)) for m in ("numpy","scipy","PIL","uharfbuzz","freetype"))): print(("ok       " if v else "MISSING  ")+n); ok&=bool(v)
-    if find(): print("        ",subprocess.run([find(),"-v"],capture_output=True,text=True).stdout.splitlines()[0])
+    if find(): print("        ",subprocess.run([find(),"-v"],capture_output=True,text=True,encoding="utf-8",errors="replace").stdout.splitlines()[0])
     print("everything is ready" if ok else "run the setup script again"); return ok
 def main():
     a=sys.argv[1:]; c=a.pop(0) if a else "help"; t=time.time()
